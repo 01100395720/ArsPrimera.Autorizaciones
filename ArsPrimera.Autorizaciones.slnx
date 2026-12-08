@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/ArsPrimera.Autorizaciones.Api/ArsPrimera.Autorizaciones.Api.csproj" />
+    <Project Path="src/ArsPrimera.Autorizaciones.Application/ArsPrimera.Autorizaciones.Application.csproj" />
+    <Project Path="src/ArsPrimera.Autorizaciones.Domain/ArsPrimera.Autorizaciones.Domain.csproj" />
+    <Project Path="src/ArsPrimera.Autorizaciones.Infrastructure/ArsPrimera.Autorizaciones.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/ArsPrimera.Autorizaciones.IntegrationTests/ArsPrimera.Autorizaciones.IntegrationTests.csproj" />
+    <Project Path="tests/ArsPrimera.Autorizaciones.UnitTests/ArsPrimera.Autorizaciones.UnitTests.csproj" />
+  </Folder>
+</Solution>

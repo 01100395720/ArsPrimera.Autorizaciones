@@ -1,0 +1,1639 @@
+{
+  "info": {
+    "_postman_id": "9a7d8f20-4c5e-4e92-8b3d-2c8a1f6e4b10",
+    "name": "ARS Primera - API de Autorizaciones (v1)",
+    "description": "Colección de pruebas para la API REST de Autorizaciones de Servicios de Salud (ARS Primera).\n\n### Uso rápido\n1. Levante la API localmente:\n   `dotnet run --project src/ArsPrimera.Autorizaciones.Api --launch-profile http`\n2. Importe este archivo en Postman.\n3. Puede ejecutar la colección completa con **Collection Runner** (todas las variables como `accessToken`, `autorizacionId`, `etag`, `etagViejo`, `idempotencyKey` y `fechaServicio` se gestionan automáticamente) o probar cada endpoint de forma individual.\n\n### Usuarios de demostración (Development)\n- `consulta` / `Consulta123!` (Rol: `Consulta`)\n- `operador` / `Operador123!` (Rol: `Operador`)\n- `supervisor` / `Supervisor123!` (Rol: `Supervisor`)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Garantiza una fecha de servicio válida (hoy, en formato YYYY-MM-DD)",
+          "const hoy = new Date();",
+          "const yyyy = hoy.getFullYear();",
+          "const mm = String(hoy.getMonth() + 1).padStart(2, '0');",
+          "const dd = String(hoy.getDate()).padStart(2, '0');",
+          "pm.collectionVariables.set('fechaServicio', `${yyyy}-${mm}-${dd}`);"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5080",
+      "type": "string"
+    },
+    {
+      "key": "accessToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "tokenConsulta",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "tokenOperador",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "tokenSupervisor",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "autorizacionId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "numeroAutorizacion",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "etag",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "etagViejo",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "idempotencyKey",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "fechaServicio",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Salud y Documentación",
+      "description": "Endpoints públicos de salud (liveness/readiness) y especificación OpenAPI.",
+      "item": [
+        {
+          "name": "Health Live",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Respuesta Healthy', () => pm.expect(pm.response.text()).to.eql('Healthy'));",
+                  "pm.test('Header X-Correlation-ID presente', () => pm.response.to.have.header('X-Correlation-ID'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Correlation-ID",
+                "value": "{{$guid}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/health/live",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "health",
+                "live"
+              ]
+            },
+            "description": "Verifica que el proceso de la API responde."
+          }
+        },
+        {
+          "name": "Health Ready",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Base de datos lista (Healthy)', () => pm.expect(pm.response.text()).to.eql('Healthy'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/health/ready",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "health",
+                "ready"
+              ]
+            },
+            "description": "Verifica que la API y la base de datos SQL Server están disponibles."
+          }
+        },
+        {
+          "name": "OpenAPI v1 JSON",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Documento OpenAPI válido', () => {",
+                  "    const spec = pm.response.json();",
+                  "    pm.expect(spec.info.title).to.include('ARS Primera');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/openapi/v1.json",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "openapi",
+                "v1.json"
+              ]
+            },
+            "description": "Obtiene el contrato OpenAPI v1 (disponible en Development)."
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Autenticación",
+      "description": "Emisión de tokens JWT en entorno de desarrollo para los tres roles: Consulta, Operador y Supervisor.",
+      "item": [
+        {
+          "name": "Token - Consulta (solo lectura)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('Devuelve accessToken Bearer', () => {",
+                  "    pm.expect(json.accessToken).to.be.a('string').and.not.be.empty;",
+                  "    pm.expect(json.tokenType).to.eql('Bearer');",
+                  "});",
+                  "pm.collectionVariables.set('tokenConsulta', json.accessToken);",
+                  "pm.collectionVariables.set('accessToken', json.accessToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"usuario\": \"consulta\",\n  \"clave\": \"Consulta123!\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/token",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "token"
+              ]
+            },
+            "description": "Obtiene token con rol `Consulta` (solo lectura de autorizaciones y catálogos)."
+          }
+        },
+        {
+          "name": "Token - Operador (lectura y escritura)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('Devuelve accessToken Bearer', () => {",
+                  "    pm.expect(json.accessToken).to.be.a('string').and.not.be.empty;",
+                  "    pm.expect(json.tokenType).to.eql('Bearer');",
+                  "});",
+                  "pm.collectionVariables.set('tokenOperador', json.accessToken);",
+                  "pm.collectionVariables.set('accessToken', json.accessToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"usuario\": \"operador\",\n  \"clave\": \"Operador123!\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/token",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "token"
+              ]
+            },
+            "description": "Obtiene token con rol `Operador` (consulta, creación y modificación; no puede inactivar)."
+          }
+        },
+        {
+          "name": "Token - Supervisor (acceso completo)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('Devuelve accessToken Bearer', () => {",
+                  "    pm.expect(json.accessToken).to.be.a('string').and.not.be.empty;",
+                  "    pm.expect(json.tokenType).to.eql('Bearer');",
+                  "    pm.expect(json.expiresIn).to.be.above(0);",
+                  "});",
+                  "pm.collectionVariables.set('tokenSupervisor', json.accessToken);",
+                  "pm.collectionVariables.set('accessToken', json.accessToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"usuario\": \"supervisor\",\n  \"clave\": \"Supervisor123!\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/token",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "token"
+              ]
+            },
+            "description": "Obtiene token con rol `Supervisor` (acceso total incluyendo inactivación) y lo guarda como `{{accessToken}}` activo."
+          }
+        },
+        {
+          "name": "Token - Credenciales inválidas (401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 401 Unauthorized', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"usuario\": \"supervisor\",\n  \"clave\": \"ClaveIncorrecta!\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/token",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "token"
+              ]
+            },
+            "description": "Verifica que credenciales incorrectas devuelven 401."
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Catálogos",
+      "description": "Consultas paginadas de los 6 catálogos precargados (`Afiliados`, `Prestadores`, `TiposServicios`, `TiposPrestadores`, `Contratantes`, `Intermediarios`).",
+      "item": [
+        {
+          "name": "Listar Afiliados (activos)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('Devuelve afiliados activos paginados', () => {",
+                  "    pm.expect(json.elementos).to.be.an('array').with.lengthOf(9);",
+                  "    pm.expect(json.totalRegistros).to.eql(9);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/catalogos/Afiliados?soloActivos=true&pagina=1&tamanoPagina=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "catalogos",
+                "Afiliados"
+              ],
+              "query": [
+                {
+                  "key": "buscar",
+                  "value": "Ana",
+                  "disabled": true
+                },
+                {
+                  "key": "soloActivos",
+                  "value": "true"
+                },
+                {
+                  "key": "pagina",
+                  "value": "1"
+                },
+                {
+                  "key": "tamanoPagina",
+                  "value": "20"
+                }
+              ]
+            },
+            "description": "Lista los afiliados activos (IDs 1..9; el ID 10 está inactivo en los datos iniciales)."
+          }
+        },
+        {
+          "name": "Listar Prestadores (con filtro buscar)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('Encuentra Clínica Central', () => {",
+                  "    pm.expect(json.elementos.length).to.be.at.least(1);",
+                  "    pm.expect(json.elementos[0].nombre).to.include('Central');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/catalogos/Prestadores?buscar=Central&soloActivos=true&pagina=1&tamanoPagina=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "catalogos",
+                "Prestadores"
+              ],
+              "query": [
+                {
+                  "key": "buscar",
+                  "value": "Central"
+                },
+                {
+                  "key": "soloActivos",
+                  "value": "true"
+                },
+                {
+                  "key": "pagina",
+                  "value": "1"
+                },
+                {
+                  "key": "tamanoPagina",
+                  "value": "20"
+                }
+              ]
+            },
+            "description": "Busca prestadores activos cuyo código o nombre contenga 'Central'."
+          }
+        },
+        {
+          "name": "Listar Tipos de Servicios",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('Devuelve los 5 tipos de servicios', () => {",
+                  "    pm.expect(json.totalRegistros).to.eql(5);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/catalogos/TiposServicios?soloActivos=true",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "catalogos",
+                "TiposServicios"
+              ],
+              "query": [
+                {
+                  "key": "soloActivos",
+                  "value": "true"
+                }
+              ]
+            },
+            "description": "1: Consulta, 2: Emergencia, 3: Hospitalización, 4: Laboratorio, 5: Imágenes."
+          }
+        },
+        {
+          "name": "Listar Tipos de Prestadores",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Devuelve 4 tipos de prestadores', () => {",
+                  "    pm.expect(pm.response.json().totalRegistros).to.eql(4);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/catalogos/TiposPrestadores?soloActivos=true",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "catalogos",
+                "TiposPrestadores"
+              ],
+              "query": [
+                {
+                  "key": "soloActivos",
+                  "value": "true"
+                }
+              ]
+            },
+            "description": "1: Médico, 2: Farmacia, 3: Clínica, 4: Laboratorio."
+          }
+        },
+        {
+          "name": "Listar Contratantes (incluyendo inactivos)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Devuelve 4 contratantes (3 activos + 1 inactivo)', () => {",
+                  "    pm.expect(pm.response.json().totalRegistros).to.eql(4);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/catalogos/Contratantes?soloActivos=false",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "catalogos",
+                "Contratantes"
+              ],
+              "query": [
+                {
+                  "key": "soloActivos",
+                  "value": "false"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Listar Intermediarios",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Devuelve intermediarios activos', () => {",
+                  "    pm.expect(pm.response.json().totalRegistros).to.eql(2);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/catalogos/Intermediarios?soloActivos=true",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "catalogos",
+                "Intermediarios"
+              ],
+              "query": [
+                {
+                  "key": "soloActivos",
+                  "value": "true"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Autorizaciones (Flujo Completo)",
+      "description": "Ciclo de vida completo de una autorización: Crear (201) → Repetición idempotente (200) → Obtener detalle → Listar con filtros → Actualizar con ETag (200) → Probar concurrencia optimista (412) → Inactivar (204) → Verificar estado Inactiva.",
+      "item": [
+        {
+          "name": "Crear Autorización (201 Created)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Genera un nuevo Idempotency-Key para crear una autorización limpia",
+                  "const key = pm.variables.replaceIn('{{$guid}}');",
+                  "pm.collectionVariables.set('idempotencyKey', key);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201 Created', () => pm.response.to.have.status(201));",
+                  "pm.test('Headers Location y ETag presentes', () => {",
+                  "    pm.response.to.have.header('Location');",
+                  "    pm.response.to.have.header('ETag');",
+                  "});",
+                  "const json = pm.response.json();",
+                  "pm.test('Distribución 70% ARS / 30% Afiliado exacta', () => {",
+                  "    pm.expect(json.estado).to.eql('Activa');",
+                  "    pm.expect(json.montoReclamadoTotal).to.eql(2500.54);",
+                  "    pm.expect(json.montoArsTotal).to.eql(1750.38);",
+                  "    pm.expect(json.montoAfiliadoTotal).to.eql(750.16);",
+                  "    pm.expect(Number((json.montoArsTotal + json.montoAfiliadoTotal).toFixed(2))).to.eql(json.montoReclamadoTotal);",
+                  "    pm.expect(json.servicios).to.have.lengthOf(2);",
+                  "});",
+                  "pm.collectionVariables.set('autorizacionId', String(json.id));",
+                  "pm.collectionVariables.set('numeroAutorizacion', json.numeroAutorizacion);",
+                  "const etag = pm.response.headers.get('ETag');",
+                  "pm.collectionVariables.set('etag', etag);",
+                  "pm.collectionVariables.set('etagViejo', etag);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{idempotencyKey}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Correlation-ID",
+                "value": "{{$guid}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"afiliadoId\": 1,\n  \"prestadorId\": 5,\n  \"fechaServicio\": \"{{fechaServicio}}\",\n  \"observaciones\": \"Dolor abdominal\",\n  \"servicios\": [\n    {\n      \"tipoServicioId\": 1,\n      \"montoReclamado\": 1500.55,\n      \"descripcion\": \"Consulta\"\n    },\n    {\n      \"tipoServicioId\": 4,\n      \"montoReclamado\": 999.99,\n      \"descripcion\": \"Hemograma\"\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/autorizaciones",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "autorizaciones"
+              ]
+            },
+            "description": "Registra una nueva autorización con 2 servicios. Calcula automáticamente 70% ARS / 30% Afiliado y guarda `autorizacionId`, `numeroAutorizacion` y `etag`."
+          }
+        },
+        {
+          "name": "Crear Autorización - Repetición Idempotente (200 OK)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK en repetición idempotente', () => pm.response.to.have.status(200));",
+                  "pm.test('Header Idempotent-Replayed: true', () => {",
+                  "    pm.expect(pm.response.headers.get('Idempotent-Replayed')).to.eql('true');",
+                  "});",
+                  "pm.test('Devuelve el mismo ID creado originalmente', () => {",
+                  "    pm.expect(String(pm.response.json().id)).to.eql(pm.collectionVariables.get('autorizacionId'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{idempotencyKey}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"afiliadoId\": 1,\n  \"prestadorId\": 5,\n  \"fechaServicio\": \"{{fechaServicio}}\",\n  \"observaciones\": \"Dolor abdominal\",\n  \"servicios\": [\n    {\n      \"tipoServicioId\": 1,\n      \"montoReclamado\": 1500.55,\n      \"descripcion\": \"Consulta\"\n    },\n    {\n      \"tipoServicioId\": 4,\n      \"montoReclamado\": 999.99,\n      \"descripcion\": \"Hemograma\"\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/autorizaciones",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "autorizaciones"
+              ]
+            },
+            "description": "Reenvía exactamente la misma solicitud con el mismo `Idempotency-Key` para verificar que no se duplica el registro."
+          }
+        },
+        {
+          "name": "Obtener Autorización por ID (200 OK)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Header ETag presente', () => pm.response.to.have.header('ETag'));",
+                  "const json = pm.response.json();",
+                  "pm.test('Coincide el ID y trae detalle de servicios', () => {",
+                  "    pm.expect(String(json.id)).to.eql(pm.collectionVariables.get('autorizacionId'));",
+                  "    pm.expect(json.servicios).to.be.an('array').and.not.be.empty;",
+                  "});",
+                  "pm.collectionVariables.set('etag', pm.response.headers.get('ETag'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/autorizaciones/{{autorizacionId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "autorizaciones",
+                "{{autorizacionId}}"
+              ]
+            },
+            "description": "Consulta el detalle completo de la autorización recién creada y actualiza `{{etag}}`."
+          }
+        },
+        {
+          "name": "Listar Autorizaciones (con filtros)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('Respuesta paginada contiene la autorización creada', () => {",
+                  "    pm.expect(json.elementos).to.be.an('array');",
+                  "    pm.expect(json.totalRegistros).to.be.at.least(1);",
+                  "    const encontrada = json.elementos.some(e => String(e.id) === pm.collectionVariables.get('autorizacionId'));",
+                  "    pm.expect(encontrada).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/autorizaciones?afiliadoId=1&estado=Activa&pagina=1&tamanoPagina=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "autorizaciones"
+              ],
+              "query": [
+                {
+                  "key": "numeroAutorizacion",
+                  "value": "{{numeroAutorizacion}}",
+                  "disabled": true
+                },
+                {
+                  "key": "afiliadoId",
+                  "value": "1"
+                },
+                {
+                  "key": "prestadorId",
+                  "value": "5",
+                  "disabled": true
+                },
+                {
+                  "key": "estado",
+                  "value": "Activa"
+                },
+                {
+                  "key": "fechaDesde",
+                  "value": "{{fechaServicio}}",
+                  "disabled": true
+                },
+                {
+                  "key": "fechaHasta",
+                  "value": "{{fechaServicio}}",
+                  "disabled": true
+                },
+                {
+                  "key": "pagina",
+                  "value": "1"
+                },
+                {
+                  "key": "tamanoPagina",
+                  "value": "20"
+                }
+              ]
+            },
+            "description": "Lista paginada de autorizaciones. Active o desactive los query params opcionales según necesite."
+          }
+        },
+        {
+          "name": "Actualizar Autorización (200 OK + nuevo ETag)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Guarda el ETag actual como viejo antes de actualizar, para la prueba 412",
+                  "pm.collectionVariables.set('etagViejo', pm.collectionVariables.get('etag'));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+                  "const nuevoEtag = pm.response.headers.get('ETag');",
+                  "pm.test('ETag cambió tras la modificación', () => {",
+                  "    pm.expect(nuevoEtag).to.be.a('string').and.not.be.empty;",
+                  "    pm.expect(nuevoEtag).to.not.eql(pm.collectionVariables.get('etagViejo'));",
+                  "});",
+                  "const json = pm.response.json();",
+                  "pm.test('Nuevos montos y prestador aplicados correctamente', () => {",
+                  "    pm.expect(json.prestadorId).to.eql(6);",
+                  "    pm.expect(json.montoReclamadoTotal).to.eql(3000);",
+                  "    pm.expect(json.montoArsTotal).to.eql(2100);",
+                  "    pm.expect(json.montoAfiliadoTotal).to.eql(900);",
+                  "});",
+                  "pm.collectionVariables.set('etag', nuevoEtag);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "If-Match",
+                "value": "{{etag}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"prestadorId\": 6,\n  \"fechaServicio\": \"{{fechaServicio}}\",\n  \"observaciones\": \"Seguimiento clínico actualizado\",\n  \"servicios\": [\n    {\n      \"tipoServicioId\": 1,\n      \"montoReclamado\": 1800.00,\n      \"descripcion\": \"Consulta especialista\"\n    },\n    {\n      \"tipoServicioId\": 5,\n      \"montoReclamado\": 1200.00,\n      \"descripcion\": \"Sonografía abdominal\"\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/autorizaciones/{{autorizacionId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "autorizaciones",
+                "{{autorizacionId}}"
+              ]
+            },
+            "description": "Modifica prestador, observaciones y servicios enviando el `ETag` vigente en `If-Match`."
+          }
+        },
+        {
+          "name": "Concurrencia Optimista - Actualizar con If-Match desactualizado (412)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 412 Precondition Failed', () => pm.response.to.have.status(412));",
+                  "pm.test('ProblemDetails incluye traceId', () => {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.status).to.eql(412);",
+                  "    pm.expect(json.traceId).to.be.a('string').and.not.be.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "If-Match",
+                "value": "{{etagViejo}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"prestadorId\": 5,\n  \"fechaServicio\": \"{{fechaServicio}}\",\n  \"observaciones\": \"Intento con versión desactualizada\",\n  \"servicios\": [\n    {\n      \"tipoServicioId\": 1,\n      \"montoReclamado\": 500.00,\n      \"descripcion\": \"Consulta\"\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/autorizaciones/{{autorizacionId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "autorizaciones",
+                "{{autorizacionId}}"
+              ]
+            },
+            "description": "Envía el `ETag` anterior (`{{etagViejo}}`) contra una autorización activa ya modificada para comprobar la protección de concurrencia optimista (412)."
+          }
+        },
+        {
+          "name": "Inactivar Autorización (204 No Content)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 204 No Content', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "If-Match",
+                "value": "{{etag}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"motivo\": \"Solicitud anulada por error operativo\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/autorizaciones/{{autorizacionId}}/inactivacion",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "autorizaciones",
+                "{{autorizacionId}}",
+                "inactivacion"
+              ]
+            },
+            "description": "Realiza la inactivación lógica (requiere rol `Supervisor`). `If-Match` es opcional."
+          }
+        },
+        {
+          "name": "Verificar Autorización Inactiva (200 OK)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('Estado es Inactiva y registra motivo y usuario', () => {",
+                  "    pm.expect(json.estado).to.eql('Inactiva');",
+                  "    pm.expect(json.motivoInactivacion).to.eql('Solicitud anulada por error operativo');",
+                  "    pm.expect(json.inactivadoPor).to.eql('supervisor');",
+                  "    pm.expect(json.fechaInactivacion).to.not.be.null;",
+                  "});",
+                  "pm.collectionVariables.set('etag', pm.response.headers.get('ETag'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/autorizaciones/{{autorizacionId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "autorizaciones",
+                "{{autorizacionId}}"
+              ]
+            },
+            "description": "Confirma que el registro permanece consultable con estado `Inactiva` y auditoría completa."
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Escenarios de Error y Reglas de Negocio",
+      "description": "Pruebas negativas que validan RFC 9457 (ProblemDetails), roles, idempotencia, concurrencia y reglas de dominio (400, 403, 404, 409, 422, 428).",
+      "item": [
+        {
+          "name": "400 - Crear sin Idempotency-Key",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400 Bad Request', () => pm.response.to.have.status(400));",
+                  "pm.test('ProblemDetails de validación', () => {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.status).to.eql(400);",
+                  "    pm.expect(json.errors).to.be.an('object');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"afiliadoId\": 1,\n  \"prestadorId\": 5,\n  \"fechaServicio\": \"{{fechaServicio}}\",\n  \"observaciones\": \"Sin header de idempotencia\",\n  \"servicios\": [\n    {\n      \"tipoServicioId\": 1,\n      \"montoReclamado\": 500.00,\n      \"descripcion\": \"Consulta\"\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/autorizaciones",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "autorizaciones"
+              ]
+            }
+          }
+        },
+        {
+          "name": "400 - Crear sin servicios",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400 Bad Request', () => pm.response.to.have.status(400));",
+                  "pm.test('ProblemDetails indica error de validación', () => {",
+                  "    pm.expect(pm.response.json().status).to.eql(400);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"afiliadoId\": 1,\n  \"prestadorId\": 5,\n  \"fechaServicio\": \"{{fechaServicio}}\",\n  \"observaciones\": \"Lista de servicios vacía\",\n  \"servicios\": []\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/autorizaciones",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "autorizaciones"
+              ]
+            }
+          }
+        },
+        {
+          "name": "403 - Crear con rol Consulta (sin permiso)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 403 Forbidden', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenConsulta}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"afiliadoId\": 1,\n  \"prestadorId\": 5,\n  \"fechaServicio\": \"{{fechaServicio}}\",\n  \"observaciones\": \"Intento con rol Consulta\",\n  \"servicios\": [\n    {\n      \"tipoServicioId\": 1,\n      \"montoReclamado\": 500.00,\n      \"descripcion\": \"Consulta\"\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/autorizaciones",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "autorizaciones"
+              ]
+            },
+            "description": "Usa `{{tokenConsulta}}` (obtenido en la carpeta 2) para confirmar que el rol `Consulta` no puede crear."
+          }
+        },
+        {
+          "name": "403 - Inactivar con rol Operador (sin permiso)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 403 Forbidden', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenOperador}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"motivo\": \"Intento de inactivación por operador\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/autorizaciones/{{autorizacionId}}/inactivacion",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "autorizaciones",
+                "{{autorizacionId}}",
+                "inactivacion"
+              ]
+            },
+            "description": "Usa `{{tokenOperador}}` para confirmar que solo `Supervisor` puede inactivar."
+          }
+        },
+        {
+          "name": "404 - Autorización inexistente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 404 Not Found', () => pm.response.to.have.status(404));",
+                  "pm.test('ProblemDetails incluye traceId', () => {",
+                  "    pm.expect(pm.response.json().traceId).to.be.a('string').and.not.be.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/autorizaciones/999999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "autorizaciones",
+                "999999"
+              ]
+            }
+          }
+        },
+        {
+          "name": "409 - Actualizar autorización ya inactiva",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 409 Conflict', () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "If-Match",
+                "value": "{{etag}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"prestadorId\": 5,\n  \"fechaServicio\": \"{{fechaServicio}}\",\n  \"observaciones\": \"Intento sobre autorización inactiva\",\n  \"servicios\": [\n    {\n      \"tipoServicioId\": 1,\n      \"montoReclamado\": 500.00,\n      \"descripcion\": \"Consulta\"\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/autorizaciones/{{autorizacionId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "autorizaciones",
+                "{{autorizacionId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "409 - Inactivar autorización ya inactiva",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 409 Conflict', () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"motivo\": \"Segundo intento de inactivación\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/autorizaciones/{{autorizacionId}}/inactivacion",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "autorizaciones",
+                "{{autorizacionId}}",
+                "inactivacion"
+              ]
+            }
+          }
+        },
+        {
+          "name": "422 - Conflicto de Idempotencia (misma clave, otro body)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 422 Unprocessable Entity', () => pm.response.to.have.status(422));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{idempotencyKey}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"afiliadoId\": 2,\n  \"prestadorId\": 5,\n  \"fechaServicio\": \"{{fechaServicio}}\",\n  \"observaciones\": \"Payload diferente con la misma Idempotency-Key\",\n  \"servicios\": [\n    {\n      \"tipoServicioId\": 1,\n      \"montoReclamado\": 2000.00,\n      \"descripcion\": \"Consulta distinta\"\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/autorizaciones",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "autorizaciones"
+              ]
+            },
+            "description": "Reutiliza `{{idempotencyKey}}` con un afiliado y monto diferentes; la API debe rechazarlo con 422."
+          }
+        },
+        {
+          "name": "422 - Afiliado inactivo (afiliadoId = 10)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 422 Unprocessable Entity', () => pm.response.to.have.status(422));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"afiliadoId\": 10,\n  \"prestadorId\": 5,\n  \"fechaServicio\": \"{{fechaServicio}}\",\n  \"observaciones\": \"Prueba afiliado inactivo\",\n  \"servicios\": [\n    {\n      \"tipoServicioId\": 1,\n      \"montoReclamado\": 1000.00,\n      \"descripcion\": \"Consulta\"\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/autorizaciones",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "autorizaciones"
+              ]
+            },
+            "description": "El afiliado ID 10 (Ramón Jiménez Mora) está inactivo en los datos iniciales."
+          }
+        },
+        {
+          "name": "422 - Prestador inactivo (prestadorId = 8)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 422 Unprocessable Entity', () => pm.response.to.have.status(422));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"afiliadoId\": 1,\n  \"prestadorId\": 8,\n  \"fechaServicio\": \"{{fechaServicio}}\",\n  \"observaciones\": \"Prueba prestador inactivo\",\n  \"servicios\": [\n    {\n      \"tipoServicioId\": 4,\n      \"montoReclamado\": 800.00,\n      \"descripcion\": \"Laboratorio\"\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/autorizaciones",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "autorizaciones"
+              ]
+            },
+            "description": "El prestador ID 8 (Laboratorio Diagnóstico) está inactivo en los datos iniciales."
+          }
+        },
+        {
+          "name": "428 - Actualizar sin header If-Match",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 428 Precondition Required', () => pm.response.to.have.status(428));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"prestadorId\": 5,\n  \"fechaServicio\": \"{{fechaServicio}}\",\n  \"observaciones\": \"Sin header If-Match\",\n  \"servicios\": [\n    {\n      \"tipoServicioId\": 1,\n      \"montoReclamado\": 500.00,\n      \"descripcion\": \"Consulta\"\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/autorizaciones/{{autorizacionId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "autorizaciones",
+                "{{autorizacionId}}"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
